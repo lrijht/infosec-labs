@@ -1,54 +1,67 @@
-# Lab 1: fast modular exponentiation
+# Лабораторна робота 1: швидке дискретне потенціювання
 
-Modular exponentiation for RSA and ElGamal on unsigned integers (inputs up to
-50 decimal digits) with its own long arithmetic: addition, subtraction,
-multiplication, squaring and remainder. C++17, standard library only.
+Програма `bdp` обчислює a^e mod m для RSA та Ель-Гамаля двійковим методом
+зліва направо (square-and-multiply). Довга арифметика власна: числа
+зберігаються як масив 32-бітних розрядів, реалізовано додавання, віднімання,
+множення, піднесення до квадрату та остачу від ділення. Вхідні числа до
+50 десяткових розрядів. Мова C++17, тільки стандартна бібліотека.
 
-## Build
+## Збірка
 
-From the repository root:
+З кореня репозиторію:
 
 ```
 cmake -S lab1 -B build
 cmake --build build
 ```
 
-With MinGW on Windows add `-G "MinGW Makefiles"` to the first command.
+На Windows з MinGW до першої команди треба додати `-G "MinGW Makefiles"`.
 
-## Run
-
-```
-build/bdp add A B [M]
-build/bdp mul A B [M]
-build/bdp sqr A [M]
-build/bdp mod A M
-build/bdp powmod A E M [--trace]
-```
-
-With `M` the result of `add`, `mul` and `sqr` is reduced modulo `M`.
-`--trace` prints one row per bit of `E`, from the most significant one:
-bit index, bit value, `r` after squaring, `r` after multiplication
-(`-` when the bit is 0), followed by the result.
+## Запуск
 
 ```
-$ build/bdp powmod 4 13 497 --trace
+build\bdp.exe add A B [M]
+build\bdp.exe mul A B [M]
+build\bdp.exe sqr A [M]
+build\bdp.exe mod A M
+build\bdp.exe powmod A E M [--trace]
+```
+
+Якщо для `add`, `mul` або `sqr` задано `M`, результат береться за модулем `M`.
+
+З ключем `--trace` програма друкує таблицю кроків, по одному рядку на кожен біт
+показника `E`, починаючи зі старшого: номер біта, значення біта, `r` після
+піднесення до квадрату і `r` після множення (`-`, якщо біт нульовий і множення
+не було). Останній рядок це результат.
+
+Приклад: RSA з p = 61, q = 53, n = 3233, e = 17, d = 2753. Шифруємо 65 і
+розшифровуємо назад:
+
+```
+> build\bdp.exe powmod 65 17 3233 --trace
 bit	value	after square	after multiply
-3	1	1	4
-2	1	16	64
-1	0	120	-
-0	1	484	445
-445
+4	1	1	65
+3	0	992	-
+2	0	1232	-
+1	0	1547	-
+0	1	789	2790
+2790
+
+> build\bdp.exe powmod 2790 2753 3233
+65
 ```
 
-Exit codes: 0 on success, 1 for an invalid number or a zero modulus,
-2 for wrong arguments.
+Коди повернення: 0 якщо все добре, 1 якщо число записане неправильно або
+модуль дорівнює нулю, 2 якщо неправильні аргументи.
 
-## Tests
+## Тести
 
 ```
 ctest --test-dir build
 ```
 
-`lab1/tests/vectors.txt` holds the test cases, one per line as
-`op a b m expected`, with `-` for an unused argument. It is produced by
-`python lab1/tests/gen_vectors.py` from Python integers with a fixed seed.
+Тестові випадки лежать у `lab1/tests/vectors.txt`, по одному в рядку у форматі
+`op a b m expected`, де `-` означає, що аргумент не потрібен. Файл створює
+скрипт `python lab1/tests/gen_vectors.py`: очікувані значення рахуються
+вбудованими цілими числами Python, seed фіксований, тому файл щоразу
+виходить однаковим.

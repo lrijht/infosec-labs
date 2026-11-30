@@ -1,5 +1,6 @@
 import math
 import secrets
+from pathlib import Path
 
 PUBLIC_EXPONENT = 65537
 MIN_KEY_BITS = 32
@@ -46,3 +47,36 @@ def generate_keys(bits):
         if p != q and n.bit_length() == bits and math.gcd(PUBLIC_EXPONENT, phi) == 1:
             d = mod_inverse(PUBLIC_EXPONENT, phi)
             return p, q, phi, (PUBLIC_EXPONENT, n), (d, n)
+
+
+def block_sizes(n):
+    # A plain block must stay below n, a cipher block can take every bit of n.
+    plain_size = (n.bit_length() - 1) // 8
+    cipher_size = (n.bit_length() + 7) // 8
+    return plain_size, cipher_size
+
+
+def encrypt_file(source, target, public_key):
+    e, n = public_key
+    plain_size, cipher_size = block_sizes(n)
+    data = Path(source).read_bytes()
+    with open(target, "wb") as out:
+        out.write(len(data).to_bytes(LENGTH_FIELD_SIZE, "big"))
+        for i in range(0, len(data), plain_size):
+            block = data[i : i + plain_size].ljust(plain_size, b"\0")
+            m = int.from_bytes(block, "big")
+            c = pow(m, e, n)
+            out.write(c.to_bytes(cipher_size, "big"))
+
+
+def decrypt_file(source, target, private_key):
+    d, n = private_key
+    plain_size, cipher_size = block_sizes(n)
+    raw = Path(source).read_bytes()
+    length = int.from_bytes(raw[:LENGTH_FIELD_SIZE], "big")
+    result = bytearray()
+    for i in range(LENGTH_FIELD_SIZE, len(raw), cipher_size):
+        c = int.from_bytes(raw[i : i + cipher_size], "big")
+        m = pow(c, d, n)
+        result += m.to_bytes(plain_size, "big")
+    Path(target).write_bytes(result[:length])

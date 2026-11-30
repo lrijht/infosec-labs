@@ -1,5 +1,6 @@
 import math
 import secrets
+import sys
 from pathlib import Path
 
 PUBLIC_EXPONENT = 65537
@@ -80,3 +81,44 @@ def decrypt_file(source, target, private_key):
         m = pow(c, d, n)
         result += m.to_bytes(plain_size, "big")
     Path(target).write_bytes(result[:length])
+
+
+def ask_key_bits():
+    text = input(f"Довжина бази ключа в бітах (не менше {MIN_KEY_BITS}): ")
+    if not text.isdigit() or int(text) < MIN_KEY_BITS:
+        sys.exit(f"Помилка: потрібне ціле число не менше {MIN_KEY_BITS}")
+    return int(text)
+
+
+def main():
+    bits = ask_key_bits()
+    p, q, phi, public_key, private_key = generate_keys(bits)
+    e, n = public_key
+    d = private_key[0]
+    print(f"p = {p}")
+    print(f"q = {q}")
+    print(f"n = p * q = {n}")
+    print(f"phi(n) = (p - 1) * (q - 1) = {phi}")
+    print(f"Відкритий ключ (e, n): e = {e}, n = {n}")
+    print(f"Закритий ключ (d, n): d = {d}, n = {n}")
+    print(f"Перевірка: e * d mod phi(n) = {e * d % phi}")
+
+    source = input("Файл для шифрування: ")
+    if not Path(source).is_file():
+        sys.exit(f"Помилка: файл {source} не знайдено")
+    encrypted = input("Файл для запису зашифрованих даних: ")
+    decrypted = input("Файл для запису розшифрованих даних: ")
+
+    encrypt_file(source, encrypted, public_key)
+    print(f"Файл зашифровано: {encrypted}")
+    decrypt_file(encrypted, decrypted, private_key)
+    print(f"Файл розшифровано: {decrypted}")
+
+    if Path(source).read_bytes() == Path(decrypted).read_bytes():
+        print("Перевірка пройдена: розшифрований файл збігається з вихідним")
+    else:
+        sys.exit("Перевірка не пройдена: розшифрований файл відрізняється від вихідного")
+
+
+if __name__ == "__main__":
+    main()

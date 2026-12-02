@@ -1,6 +1,7 @@
 import secrets
 
 FERMAT_ROUNDS = 20
+PUBLIC_EXPONENT = 65537
 
 
 def is_prime(n):
@@ -25,3 +26,32 @@ def generate_prime(digits):
         checked += 1
         if is_prime(candidate):
             return candidate, checked
+
+
+def mod_inverse(a, m):
+    old_r, r = a, m
+    old_x, x = 1, 0
+    while r != 0:
+        q = old_r // r
+        old_r, r = r, old_r - q * r
+        old_x, x = x, old_x - q * x
+    if old_r != 1:
+        raise ValueError("inverse does not exist: gcd(a, m) != 1")
+    return old_x % m
+
+
+def generate_keys(p, q):
+    n = p * q
+    phi = (p - 1) * (q - 1)
+    d = mod_inverse(PUBLIC_EXPONENT, phi)
+    return phi, (PUBLIC_EXPONENT, n), (d, n)
+
+
+def encrypt(m, public_key):
+    e, n = public_key
+    return pow(m, e, n)
+
+
+def decrypt(c, private_key):
+    d, n = private_key
+    return pow(c, d, n)

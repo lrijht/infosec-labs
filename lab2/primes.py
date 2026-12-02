@@ -1,7 +1,11 @@
+import math
 import secrets
+import sys
 
 FERMAT_ROUNDS = 20
 PUBLIC_EXPONENT = 65537
+MIN_DIGITS = 10
+SAMPLE_MESSAGE = 12345
 
 
 def is_prime(n):
@@ -55,3 +59,47 @@ def encrypt(m, public_key):
 def decrypt(c, private_key):
     d, n = private_key
     return pow(c, d, n)
+
+
+def ask_digits():
+    text = input(f"Кількість десяткових знаків простого числа (не менше {MIN_DIGITS}): ")
+    if not text.isdecimal() or int(text) < MIN_DIGITS:
+        sys.exit(f"Помилка: потрібне ціле число не менше {MIN_DIGITS}")
+    return int(text)
+
+
+def main():
+    digits = ask_digits()
+    while True:
+        p, checked = generate_prime(digits)
+        print(f"p знайдено, перевірено кандидатів: {checked}")
+        q, checked = generate_prime(digits)
+        print(f"q знайдено, перевірено кандидатів: {checked}")
+        if p != q and math.gcd(PUBLIC_EXPONENT, (p - 1) * (q - 1)) == 1:
+            break
+        print("p = q або НСД(e, phi(n)) != 1, генеруємо p і q заново")
+
+    phi, public_key, private_key = generate_keys(p, q)
+    e, n = public_key
+    d = private_key[0]
+    print(f"p = {p} ({len(str(p))} знаків)")
+    print(f"q = {q} ({len(str(q))} знаків)")
+    print(f"n = p * q = {n}")
+    print(f"phi(n) = (p - 1) * (q - 1) = {phi}")
+    print(f"Відкритий ключ (e, n): e = {e}, n = {n}")
+    print(f"Закритий ключ (d, n): d = {d}, n = {n}")
+    print(f"Перевірка: e * d mod phi(n) = {e * d % phi}")
+
+    c = encrypt(SAMPLE_MESSAGE, public_key)
+    m = decrypt(c, private_key)
+    print(f"Повідомлення m = {SAMPLE_MESSAGE}")
+    print(f"Шифротекст c = m^e mod n = {c}")
+    print(f"Розшифровано c^d mod n = {m}")
+    if m == SAMPLE_MESSAGE:
+        print("Перевірка пройдена: розшифроване число збігається з вихідним")
+    else:
+        sys.exit("Перевірка не пройдена: розшифроване число відрізняється від вихідного")
+
+
+if __name__ == "__main__":
+    main()
